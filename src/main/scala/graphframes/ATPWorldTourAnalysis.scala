@@ -3,6 +3,7 @@ package graphframes
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
 import org.graphframes.GraphFrame
+import org.apache.spark.sql.expressions.Window
 
 object ATPWorldTourAnalysis {
 
@@ -380,6 +381,80 @@ object ATPWorldTourAnalysis {
     println("Group detection: SUCCESS")
 
     println("\n========== END OF QUESTION 5 ==========")
+
+    // ==========================================
+    // QUESTION 6: Qualified Players
+    // ==========================================
+
+    println("\n========== QUESTION 6 ==========")
+
+    val wins = groupStageGraph.outDegrees
+      .withColumnRenamed("outDegree", "wins")
+
+    val losses = groupStageGraph.inDegrees
+      .withColumnRenamed("inDegree", "losses")
+
+    val groupRanking = groups
+      .select("component", "id", "name")
+      .join(wins, Seq("id"), "left")
+      .join(losses, Seq("id"), "left")
+      .na.fill(0, Seq("wins", "losses"))
+      .withColumn(
+        "played",
+        col("wins") + col("losses")
+      )
+
+    val rankingWindow = Window
+      .partitionBy("component")
+      .orderBy(desc("wins"), asc("id"))
+
+    val rankedPlayers = groupRanking
+      .withColumn(
+        "rank",
+        row_number().over(rankingWindow)
+      )
+      .withColumn(
+        "status",
+        when(col("rank") <= 2, "Qualified")
+          .otherwise("Eliminated")
+      )
+      .cache()
+
+    println("\n========== GROUP STANDINGS ==========")
+
+    rankedPlayers
+      .select(
+        "component",
+        "rank",
+        "name",
+        "played",
+        "wins",
+        "losses",
+        "status"
+      )
+      .orderBy("component", "rank")
+      .show(false)
+
+    println("\n========== QUALIFIED PLAYERS ==========")
+
+    val qualifiedPlayers = rankedPlayers
+      .filter(col("rank") <= 2)
+
+    qualifiedPlayers
+      .select("component", "name", "wins", "rank")
+      .orderBy("component", "rank")
+      .show(false)
+
+    println(s"Total qualified players: ${
+      qualifiedPlayers.count()
+    }")
+
+    require(
+      qualifiedPlayers.count() == 4,
+      "Expected four qualified players"
+    )
+
+    println("\n========== END OF QUESTION 6 ==========")
 
     spark.stop()
   }

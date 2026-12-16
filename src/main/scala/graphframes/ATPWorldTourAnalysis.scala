@@ -1,0 +1,141 @@
+package graphframes
+
+import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.functions._
+import org.graphframes.GraphFrame
+
+object ATPWorldTourAnalysis {
+
+  def main(args: Array[String]): Unit = {
+
+    val spark = SparkSession.builder()
+      .appName("ATP World Tour Analytics")
+      .master("local[2]")
+      .config("spark.ui.enabled", "false")
+      .config("spark.sql.shuffle.partitions", "8")
+      .getOrCreate()
+
+    spark.sparkContext.setLogLevel("ERROR")
+
+    // ==========================================
+    // QUESTION 1: Data Loading and Preparation
+    // ==========================================
+
+    val playersRaw = spark.read
+      .option("header", "true")
+      .csv("data/player_overviews.csv")
+
+    val matchesRaw = spark.read
+      .option("header", "true")
+      .csv("data/match_scores_2020-2022.csv")
+
+    val tournamentsRaw = spark.read
+      .option("header", "true")
+      .csv("data/tournaments_2020-2022.csv")
+
+    println("\n========== RAW DATASETS ==========")
+
+    println(s"Players: ${playersRaw.count()}")
+    println(s"Matches: ${matchesRaw.count()}")
+    println(s"Tournaments: ${tournamentsRaw.count()}")
+
+    // Players DataFrame
+
+    val players = playersRaw.select(
+      col("player_id").as("id"),
+      col("first_name"),
+      col("last_name"),
+      concat_ws(" ",
+        col("first_name"),
+        col("last_name")
+      ).as("name"),
+      col("flag_code").as("country"),
+      to_date(
+        col("birthdate"),
+        "yyyy.MM.dd"
+      ).as("birthdate"),
+      col("height_cm").cast("int"),
+      col("weight_kg").cast("int"),
+      col("handedness"),
+      col("backhand")
+    ).dropDuplicates()
+
+    // Matches DataFrame
+
+    val matches = matchesRaw.select(
+      col("match_id"),
+      col("winner_id").as("src"),
+      col("loser_id").as("dst"),
+      col("tourn_id"),
+      col("tourn_name"),
+      col("tourn_start_year").cast("int"),
+      to_date(
+        col("tourn_start_date"),
+        "yyyy.MM.dd"
+      ).as("tourn_start_date"),
+      col("tourn_round"),
+      col("tourn_round_order").cast("int"),
+      col("match_score"),
+      col("winner_sets").cast("int"),
+      col("loser_sets").cast("int"),
+      col("winner_games").cast("int"),
+      col("loser_games").cast("int")
+    )
+
+    // Tournaments DataFrame
+
+    val tournaments = tournamentsRaw.select(
+      col("tourn_id"),
+      col("tourn_name"),
+      col("tourn_type"),
+      col("tourn_start_year").cast("int"),
+      col("tourn_ground"),
+      col("tourn_location")
+    )
+
+    // Display schemas and samples
+
+    println("\n========== PLAYERS ==========")
+
+    players.printSchema()
+    players.show(10, false)
+
+    println("\n========== MATCHES ==========")
+
+    matches.printSchema()
+    matches.show(10, false)
+
+    println("\n========== TOURNAMENTS ==========")
+
+    tournaments.printSchema()
+    tournaments.show(10, false)
+
+    // Data quality analysis
+
+    val matchPlayerIds = matches
+      .select(col("src").as("id"))
+      .union(matches.select(col("dst").as("id")))
+      .distinct()
+
+    val missingPlayers = matchPlayerIds.join(
+      players.select("id"),
+      Seq("id"),
+      "left_anti"
+    )
+
+    println("\n========== DATA QUALITY ==========")
+
+    println(s"Cleaned players: ${players.count()}")
+    println(s"Total matches: ${matches.count()}")
+    println(s"Unique match players: ${matchPlayerIds.count()}")
+    println(s"Missing player profiles: ${missingPlayers.count()}")
+
+    println(s"Missing birthdates: ${
+      players.filter(col("birthdate").isNull).count()
+    }")
+
+    println("\n========== END OF QUESTION 1 ==========")
+
+    spark.stop()
+  }
+}

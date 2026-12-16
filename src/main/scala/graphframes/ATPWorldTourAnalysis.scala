@@ -315,6 +315,72 @@ object ATPWorldTourAnalysis {
 
     println("\n========== END OF QUESTION 4 ==========")
 
+    // ==========================================
+    // QUESTION 5: Automatic Group Detection
+    // ==========================================
+
+    println("\n========== QUESTION 5 ==========")
+
+    // Keep only group-stage matches
+
+    val groupStageGraph = finalsGraph
+      .filterEdges(col("tourn_round") === "Round Robin")
+      .dropIsolatedVertices()
+
+    // Configure Spark checkpoint directory
+
+    spark.sparkContext.setCheckpointDir(
+      "checkpoint/graphframes"
+    )
+
+    // Detect connected components
+
+    val groups = groupStageGraph
+      .connectedComponents
+      .run()
+      .cache()
+
+    println("\n========== DETECTED GROUPS ==========")
+
+    groups
+      .select("component", "id", "name", "country")
+      .orderBy("component", "name")
+      .show(false)
+
+    // Summarize each group
+
+    val groupSummary = groups
+      .groupBy("component")
+      .agg(
+        count("*").as("total_players"),
+        sort_array(
+          collect_list("name")
+        ).as("players")
+      )
+
+    println("\n========== GROUP SUMMARY ==========")
+
+    groupSummary.show(false)
+
+    println(s"Number of groups: ${groupSummary.count()}")
+    println(s"Group-stage matches: ${groupStageGraph.edges.count()}")
+
+    // Validate group structure
+
+    require(groupSummary.count() == 2,
+      "Expected exactly two groups")
+
+    require(
+      groupSummary
+        .filter(col("total_players") =!= 4)
+        .count() == 0,
+      "Each group must contain four players"
+    )
+
+    println("Group detection: SUCCESS")
+
+    println("\n========== END OF QUESTION 5 ==========")
+
     spark.stop()
   }
 }

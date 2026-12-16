@@ -231,6 +231,57 @@ object ATPWorldTourAnalysis {
     ).show(10, false)
 
     println("\n========== END OF QUESTION 2 ==========")
+
+    // ==========================================
+    // QUESTION 3: Tournament Analysis
+    // ==========================================
+
+    println("\n========== QUESTION 3 ==========")
+
+    def showTournamentResults(
+                               tournamentName: String,
+                               year: Int
+                             ): Unit = {
+
+      val tournamentGraph = graph.filterEdges(
+        lower(col("tourn_name")) ===
+          tournamentName.trim.toLowerCase &&
+          col("tourn_start_year") === year
+      ).dropIsolatedVertices()
+
+      val tournamentResults = tournamentGraph.triplets
+        .select(
+          col("edge.tourn_start_year").as("year"),
+          col("edge.tourn_round").as("round"),
+          col("edge.tourn_round_order").as("round_order"),
+
+          coalesce(
+            col("src.name"),
+            col("src.id")
+          ).as("Winner"),
+
+          coalesce(
+            col("dst.name"),
+            col("dst.id")
+          ).as("Loser"),
+
+          col("edge.match_score").as("match_score")
+        )
+        .orderBy(desc("round_order"))
+
+      println(s"\nTournament: $tournamentName")
+      println(s"Year: $year")
+      println(s"Total matches: ${tournamentResults.count()}")
+
+      tournamentResults.show(200, false)
+    }
+
+    // Test the function
+
+    showTournamentResults("nitto-atp-finals", 2020)
+
+    println("\n========== END OF QUESTION 3 ==========")
+
     spark.stop()
   }
 }

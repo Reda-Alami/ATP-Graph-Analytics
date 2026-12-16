@@ -456,6 +456,94 @@ object ATPWorldTourAnalysis {
 
     println("\n========== END OF QUESTION 6 ==========")
 
+    // ==========================================
+    // QUESTION 7: Major Tournaments Subgraph
+    // ==========================================
+
+    println("\n========== QUESTION 7 ==========")
+
+    println("\n========== TOURNAMENT CATEGORIES ==========")
+
+    tournaments
+      .groupBy("tourn_type")
+      .count()
+      .orderBy(desc("count"))
+      .show(false)
+
+    // Select major tournaments
+
+    val majorTournaments = tournaments
+      .filter(
+        col("tourn_type").isin(
+          "Grand Slam",
+          "Masters 1000",
+          "ATP 500"
+        )
+      )
+      .select(
+        "tourn_id",
+        "tourn_start_year",
+        "tourn_type"
+      )
+      .distinct()
+
+    // Join matches with tournament categories
+
+    val majorEdges = graph.edges
+      .join(
+        majorTournaments,
+        Seq("tourn_id", "tourn_start_year"),
+        "inner"
+      )
+      .cache()
+
+    // Construct the major tournaments graph
+
+    val majorGraph = GraphFrame(
+      graph.vertices,
+      majorEdges
+    ).dropIsolatedVertices()
+
+    println("\n========== MAJOR GRAPH STATISTICS ==========")
+
+    println(s"Total players: ${majorGraph.vertices.count()}")
+    println(s"Total matches: ${majorGraph.edges.count()}")
+    println(s"Total tournaments: ${majorTournaments.count()}")
+
+    println("\n========== MATCHES BY CATEGORY ==========")
+
+    majorGraph.edges
+      .groupBy("tourn_type")
+      .agg(
+        count("*").as("total_matches")
+      )
+      .orderBy(desc("total_matches"))
+      .show(false)
+
+    println("\n========== MATCHES BY YEAR AND CATEGORY ==========")
+
+    majorGraph.edges
+      .groupBy("tourn_start_year", "tourn_type")
+      .agg(
+        count("*").as("total_matches")
+      )
+      .orderBy("tourn_start_year", "tourn_type")
+      .show(false)
+
+    // Validate graph consistency
+
+    require(
+      majorGraph.edges.count() > 0,
+      "Major tournaments graph is empty"
+    )
+
+    require(
+      majorGraph.edges.count() <= graph.edges.count(),
+      "Unexpected match duplication"
+    )
+
+    println("\n========== END OF QUESTION 7 ==========")
+
     spark.stop()
   }
 }

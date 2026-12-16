@@ -1,0 +1,34 @@
+# Scala and sbt
+target/
+project/target/
+project/project/
+*.class
+*.jar
+
+# IDE
+.idea/
+*.iml
+.bsp/
+.bloop/
+.metals/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+checkpoint/
+
+# Logs and diagnostics
+*.log
+dumps/
+hs_err_pid*
+
+# Temporary files
+*.tmp
+
+# Source datasets
+data/*.csv

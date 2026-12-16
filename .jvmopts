@@ -1,0 +1,4 @@
+-Xms256m
+-Xmx2g
+-XX:+UnlockExperimentalVMOptions
+-XX:-UseJVMCICompiler

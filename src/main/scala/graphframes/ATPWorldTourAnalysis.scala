@@ -136,6 +136,101 @@ object ATPWorldTourAnalysis {
 
     println("\n========== END OF QUESTION 1 ==========")
 
+    // ==========================================
+    // QUESTION 2: Graph Construction
+    // ==========================================
+
+    println("\n========== QUESTION 2 ==========")
+
+    // Complete the vertices with missing player IDs
+
+    val vertices = players
+      .withColumn("profile_available", lit(true))
+      .unionByName(
+        missingPlayers
+          .withColumn("profile_available", lit(false)),
+        allowMissingColumns = true
+      )
+      .cache()
+
+    // Each match represents a directed edge
+
+    val edges = matches.cache()
+
+    // Validate graph identifiers
+
+    require(
+      vertices.filter(col("id").isNull).count() == 0,
+      "Null vertex identifiers detected"
+    )
+
+    require(
+      vertices.count() == vertices.select("id").distinct().count(),
+      "Duplicate vertex identifiers detected"
+    )
+
+    require(
+      edges.filter(
+        col("src").isNull || col("dst").isNull
+      ).count() == 0,
+      "Invalid edge identifiers detected"
+    )
+
+    val unmatchedIds = matchPlayerIds.join(
+      vertices.select("id"),
+      Seq("id"),
+      "left_anti"
+    ).count()
+
+    require(
+      unmatchedIds == 0,
+      "Some edges reference missing vertices"
+    )
+
+    // Create the GraphFrame
+
+    val graph = GraphFrame(vertices, edges)
+
+    println("\n========== GRAPH STATISTICS ==========")
+
+    println(s"Total vertices: ${graph.vertices.count()}")
+    println(s"Total edges: ${graph.edges.count()}")
+    println(s"Active players: ${matchPlayerIds.count()}")
+
+    println(s"Vertices with profile: ${
+      graph.vertices
+        .filter(col("profile_available") === true)
+        .count()
+    }")
+
+    println(s"Vertices without profile: ${
+      graph.vertices
+        .filter(col("profile_available") === false)
+        .count()
+    }")
+
+    println(s"Unmatched edge identifiers: $unmatchedIds")
+
+    println("\n========== SAMPLE VERTICES ==========")
+
+    graph.vertices.show(5, false)
+
+    println("\n========== SAMPLE EDGES ==========")
+
+    graph.edges.show(5, false)
+
+    println("\n========== SAMPLE TRIPLETS ==========")
+
+    graph.triplets.select(
+      col("src.id").as("winner_id"),
+      col("src.name").as("winner"),
+      col("dst.id").as("loser_id"),
+      col("dst.name").as("loser"),
+      col("edge.tourn_name").as("tournament"),
+      col("edge.match_score").as("score")
+    ).show(10, false)
+
+    println("\n========== END OF QUESTION 2 ==========")
     spark.stop()
   }
 }

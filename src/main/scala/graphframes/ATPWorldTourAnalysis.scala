@@ -282,6 +282,39 @@ object ATPWorldTourAnalysis {
 
     println("\n========== END OF QUESTION 3 ==========")
 
+    // ==========================================
+    // QUESTION 4: ATP Finals 2020 Subgraph
+    // ==========================================
+
+    println("\n========== QUESTION 4 ==========")
+
+    val finalsGraph = graph.filterEdges(
+      col("tourn_name") === "nitto-atp-finals" &&
+        col("tourn_start_year") === 2020
+    ).dropIsolatedVertices()
+
+    println("\n========== ATP FINALS 2020 ==========")
+
+    println(s"Total players: ${finalsGraph.vertices.count()}")
+    println(s"Total matches: ${finalsGraph.edges.count()}")
+
+    println("\n========== PARTICIPATING PLAYERS ==========")
+
+    finalsGraph.vertices
+      .select("id", "name", "country")
+      .orderBy("name")
+      .show(false)
+
+    println("\n========== MATCH DISTRIBUTION ==========")
+
+    finalsGraph.edges
+      .groupBy("tourn_round", "tourn_round_order")
+      .agg(count("*").as("total_matches"))
+      .orderBy(desc("tourn_round_order"))
+      .show(false)
+
+    println("\n========== END OF QUESTION 4 ==========")
+
     spark.stop()
   }
 }

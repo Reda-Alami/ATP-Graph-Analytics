@@ -544,6 +544,110 @@ object ATPWorldTourAnalysis {
 
     println("\n========== END OF QUESTION 7 ==========")
 
+    // ==========================================
+    // QUESTION 8: Top 10 Player Rankings
+    // ==========================================
+
+    println("\n========== QUESTION 8 ==========")
+
+    // Filter major tournaments for 2020
+
+    val majorGraph2020 = majorGraph
+      .filterEdges(col("tourn_start_year") === 2020)
+      .dropIsolatedVertices()
+
+    println("\n========== MAJOR TOURNAMENTS 2020 ==========")
+
+    println(s"Total players: ${majorGraph2020.vertices.count()}")
+    println(s"Total matches: ${majorGraph2020.edges.count()}")
+
+    // ------------------------------------------
+    // Method 1: Ranking by number of victories
+    // ------------------------------------------
+
+    val topWins = majorGraph2020.outDegrees
+      .withColumnRenamed("outDegree", "wins")
+      .join(
+        majorGraph2020.vertices.select("id", "name"),
+        Seq("id"),
+        "inner"
+      )
+      .select(
+        col("id"),
+        coalesce(col("name"), col("id")).as("player"),
+        col("wins")
+      )
+      .orderBy(desc("wins"), asc("id"))
+      .limit(10)
+      .cache()
+
+    println("\n========== TOP 10 - VICTORIES ==========")
+
+    topWins.show(false)
+
+    // ------------------------------------------
+    // Method 2: Ranking by PageRank
+    // ------------------------------------------
+
+    // Reverse the direction of the edges
+
+    val reversedEdges = majorGraph2020.edges
+      .select(
+        col("dst").as("src"),
+        col("src").as("dst")
+      )
+
+    val reversedGraph = GraphFrame(
+      majorGraph2020.vertices,
+      reversedEdges
+    )
+
+    // Execute PageRank
+
+    val pageRankResults = reversedGraph.pageRank
+      .resetProbability(0.15)
+      .maxIter(20)
+      .run()
+
+    val topPageRank = pageRankResults.vertices
+      .select(
+        col("id"),
+        coalesce(col("name"), col("id")).as("player"),
+        col("pagerank")
+      )
+      .orderBy(desc("pagerank"), asc("id"))
+      .limit(10)
+      .cache()
+
+    println("\n========== TOP 10 - PAGERANK ==========")
+
+    topPageRank.show(false)
+
+    // ------------------------------------------
+    // Compare the two ranking methods
+    // ------------------------------------------
+
+    val commonPlayers = topWins
+      .select("id", "player", "wins")
+      .join(
+        topPageRank.select("id", "pagerank"),
+        Seq("id"),
+        "inner"
+      )
+      .orderBy(desc("pagerank"))
+
+    println("\n========== RANKING COMPARISON ==========")
+
+    commonPlayers.show(false)
+
+    println(s"Common players in both rankings: ${
+      commonPlayers.count()
+    } / 10")
+
+    println("\n========== END OF QUESTION 8 ==========")
+
+    println("\n========== ALL QUESTIONS COMPLETED ==========")
+
     spark.stop()
   }
 }

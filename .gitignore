@@ -32,3 +32,13 @@ hs_err_pid*
 
 # Source datasets
 data/*.csv
+
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Spark output metadata
+_SUCCESS
+*.crc
+._*

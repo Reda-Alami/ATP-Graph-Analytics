@@ -110,6 +110,70 @@ Source datasets must be placed in the `data/` directory.
 
 The original datasets are not distributed with the repository.
 
+## GraphX Analytics — ATP Finals 2015
+
+The GraphX module implements 13 graph analytics tasks using
+an RDD-based directed graph representing the ATP Finals 2015.
+
+### Tournament Statistics
+
+| Metric | Result |
+|---|---:|
+| Players | 8 |
+| Matches | 15 |
+| Group-stage matches | 12 |
+| Semi-finals | 2 |
+| Final | 1 |
+| Total academic points | 33 |
+| Successful validation checks | 13/13 |
+
+### Player Rankings
+
+| Player | Points | Victories | PageRank |
+|---|---:|---:|---:|
+| Novak Djokovic | 18 | 4 | 3.383107 |
+| Roger Federer | 8 | 4 | 3.266508 |
+| Rafael Nadal | 3 | 3 | 0.390947 |
+| Stan Wawrinka | 2 | 2 | 0.274349 |
+| Andy Murray | 1 | 1 | 0.192525 |
+| Kei Nishikori | 1 | 1 | 0.192525 |
+| David Ferrer | 0 | 0 | 0.150020 |
+| Tomas Berdych | 0 | 0 | 0.150020 |
+
+PageRank is computed on the reversed match graph with
+a tolerance of 0.0001 and a reset probability of 0.15.
+
+### Interactive Dashboard
+
+The GraphX module includes a standalone interactive dashboard
+built with HTML, CSS, JavaScript and SVG.
+
+Features include:
+
+- Interactive directed graph visualization.
+- Tournament phase filtering.
+- Player selection and individual statistics.
+- Dynamic rankings by points, victories and PageRank.
+- Match history exploration.
+- GraphX validation summary.
+
+The dashboard uses a static snapshot of validated GraphX
+results and does not require a running Spark instance.
+
+[View Dashboard Source](docs/graphx-dashboard.html)
+
+### Run GraphX Analytics
+
+```bash
+sbt "runMain graphx.ATPFinals2015"
+```
+
+### Open Interactive Dashboard on macOS
+
+```bash
+open docs/graphx-dashboard.html
+```
+
 ## GraphFrames Analytics Results
 
 ### Data Quality and Graph Construction
@@ -262,7 +326,13 @@ Academic Supervisor: Prof. Mountasser Imadeddine.
 
 ## Project Status
 
-- GraphFrames analytics: Completed.
-- Data visualization: Completed.
-- GraphX analytics: Pending integration.
-- Final technical documentation: In progress.
+## Project Status
+
+- GraphX analytics: Completed — 13/13 tasks.
+- GraphFrames analytics: Completed — 8/8 tasks.
+- CSV result exports: Completed.
+- Automated data visualization: Completed.
+- Interactive GraphX dashboard: Implemented.
+- Integration and regression testing: Completed.
+- GitHub branch integration: Completed.
+- Final technical report: In progress.
